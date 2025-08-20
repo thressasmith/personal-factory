@@ -1,0 +1,21 @@
+{
+  "brand": {
+    "name": "HELD",
+    "font_title": "Aptos",
+    "font_body": "Calibri",
+    "accent": "#7C3AED",
+    "muted": "#F5F3FF"
+  },
+  "slides": {
+    "ratio": "16:9",
+    "title_size": 48,
+    "h2_size": 28,
+    "body_size": 20,
+    "corner_radius": 24,
+    "padding": 36
+  },
+  "charts": {
+    "width": 1280,
+    "height": 720
+  }
+}

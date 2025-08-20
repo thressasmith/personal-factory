@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Factory - AI Workspace</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        /* Modern UI Variables */
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f7f8fa;
+            --bg-tertiary: #e9ecef;
+            --text-primary: #1a1a1a;
+            --text-secondary: #6c757d;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --border: #e5e7eb;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0f0f0f;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #262626;
+            --text-primary: #ffffff;
+            --text-secondary: #a1a1aa;
+            --border: #404040;
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Modern Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transition: width 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .logo i {
+            color: var(--accent);
+            font-size: 24px;
+        }
+
+        /* Quick Access Cards */
+        .quick-access {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .access-card {
+            background: var(--bg-tertiary);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            color: var(--text-primary);
+        }
+
+        .access-card:hover {
+            background: var(--accent);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .access-card i {
+            font-size: 24px;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        /* AI Generation Cards */
+        .ai-generation {
+            padding: 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .ai-generation h3 {
+            color: var(--text-primary);
+            margin-bottom: 15px;
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .ai-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .ai-card {
+            background: var(--bg-tertiary);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            color: var(--text-primary);
+            font-size: 12px;
+        }
+
+        .ai-card:hover {
+            background: var(--accent);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .ai-card i {
+            font-size: 20px;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        /* Generation Modal */
+        .generation-modal, .result-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: var(--bg-primary);
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            animation: progress 3s ease-in-out infinite;
+        }
+
+        @keyframes progress {
+            0% { width: 0%; }
+            50% { width: 70%; }
+            100% { width: 100%; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+
+        .modal-actions {
+            margin-top: 20px;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .modal-actions button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: var(--accent);
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .modal-actions button:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .main-header {
+            padding: 20px 30px;
+            background: var(--bg-primary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .mode-switcher {
+            display: flex;
+            gap: 12px;
+            background: var(--bg-secondary);
+            padding: 6px;
+            border-radius: 12px;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .mode-btn.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* Chat Container */
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+        }
+
+        .welcome-message {
+            text-align: center;
+            max-width: 600px;
+            margin: 100px auto;
+        }
+
+        .welcome-message h2 {
+            font-size: 32px;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .suggestions {
+            margin-top: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .suggestion-chip {
+            padding: 12px 24px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-primary);
+        }
+
+        .suggestion-chip:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        /* Input Container */
+        .input-container {
+            padding: 20px 30px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            background: var(--bg-primary);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 12px;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--accent);
+        }
+
+        #main-input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            resize: none;
+            outline: none;
+            font-size: 16px;
+            min-height: 24px;
+            max-height: 120px;
+            color: var(--text-primary);
+        }
+
+        .send-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            border: none;
+            background: var(--accent);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-btn:hover {
+            background: var(--accent-hover);
+            transform: scale(1.05);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message {
+            animation: fadeIn 0.3s ease;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 16px 20px;
+            border-radius: 16px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: var(--accent);
+            color: white;
+        }
+
+        .message.assistant .message-content {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .message-avatar.user {
+            background: var(--accent);
+            color: white;
+        }
+
+        .message-avatar.assistant {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-header {
+                padding: 15px 20px;
+            }
+            
+            .input-container {
+                padding: 15px 20px;
+            }
+            
+            .chat-container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body data-theme="dark">
+    <div class="app-container">
+        <!-- Modern Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-industry"></i>
+                    <span>Personal Factory</span>
+                </div>
+            </div>
+            
+            <!-- Quick Access Cards -->
+            <div class="quick-access">
+                <button class="access-card" onclick="switchMode('chat')">
+                    <i class="fas fa-comments"></i>
+                    <span>Chat</span>
+                </button>
+                <button class="access-card" onclick="switchMode('create')">
+                    <i class="fas fa-magic"></i>
+                    <span>Create</span>
+                </button>
+                <button class="access-card" onclick="switchMode('research')">
+                    <i class="fas fa-microscope"></i>
+                    <span>Research</span>
+                </button>
+                <button class="access-card" onclick="switchMode('tools')">
+                    <i class="fas fa-tools"></i>
+                    <span>Tools</span>
+                </button>
+            </div>
+            
+            <!-- AI Generation Section -->
+            <div class="ai-generation">
+                <h3>🎨 AI Generation (FREE)</h3>
+                <div class="ai-grid">
+                    <button class="ai-card" onclick="generateAIContent('image')">
+                        <i class="fas fa-image"></i>
+                        <span>Images</span>
+                    </button>
+                    <button class="ai-card" onclick="generateAIContent('music')">
+                        <i class="fas fa-music"></i>
+                        <span>Music</span>
+                    </button>
+                    <button class="ai-card" onclick="generateAIContent('video')">
+                        <i class="fas fa-video"></i>
+                        <span>Videos</span>
+                    </button>
+                    <button class="ai-card" onclick="generateAIContent('voice')">
+                        <i class="fas fa-microphone-alt"></i>
+                        <span>Voice</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Model Selector -->
+            <div style="padding: 20px;">
+                <select id="model-selector" onchange="app.switchModel(this.value)" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary);">
+                    <option value="auto">🤖 Auto (FREE)</option>
+                    {% for model in available_models %}
+                    <option value="{{ model }}">{{ model }} (FREE)</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="main-header">
+                <div class="mode-switcher">
+                    <button class="mode-btn active" data-mode="chat">
+                        <i class="fas fa-comments"></i> Chat
+                    </button>
+                    <button class="mode-btn" data-mode="create">
+                        <i class="fas fa-magic"></i> Create
+                    </button>
+                    <button class="mode-btn" data-mode="research">
+                        <i class="fas fa-microscope"></i> Research
+                    </button>
+                </div>
+                
+                <div style="display: flex; gap: 12px;">
+                    <button onclick="toggleTheme()" style="background: var(--bg-secondary); border: none; padding: 10px; border-radius: 8px; cursor: pointer; color: var(--text-primary);">
+                        <i class="fas fa-moon" id="theme-icon"></i>
+                    </button>
+                </div>
+            </header>
+            
+            <!-- Chat Area -->
+            <div class="chat-container">
+                <div id="messages-container">
+                    <!-- Welcome Message -->
+                    <div class="welcome-message">
+                        <h2>Welcome to Personal Factory</h2>
+                        <p>Your AI-powered creative workspace - <strong>completely FREE</strong></p>
+                        <div class="suggestions">
+                            <button class="suggestion-chip" onclick="fillExample('Create a blog post about AI trends')">
+                                Create a blog post about AI trends
+                            </button>
+                            <button class="suggestion-chip" onclick="fillExample('Generate a business proposal')">
+                                Generate a business proposal
+                            </button>
+                            <button class="suggestion-chip" onclick="fillExample('Research latest technology news')">
+                                Research latest technology news
+                            </button>
+                            <button class="suggestion-chip" onclick="fillExample('Help me code a website')">
+                                Help me code a website
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Input Area -->
+            <div class="input-container">
+                <div class="input-wrapper">
+                    <button onclick="toggleVoice()" style="background: none; border: none; color: var(--text-secondary); cursor: pointer; padding: 8px;">
+                        <i class="fas fa-microphone"></i>
+                    </button>
+                    <textarea 
+                        id="main-input" 
+                        placeholder="Ask anything, create anything..."
+                        rows="1"
+                        onkeydown="if(event.key==='Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); }"
+                        oninput="autoResize(this)"
+                    ></textarea>
+                    <button class="send-btn" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Inject server data
+        window.serverData = {
+            serviceStatus: JSON.parse('{{ service_status|tojson|safe }}'),
+            availableModels: JSON.parse('{{ available_models|tojson|safe }}'),
+            apiUrl: window.location.origin
+        };
+
+        // Modern Personal Factory App
+        class ModernPersonalFactory {
+            constructor() {
+                this.currentMode = 'chat';
+                this.conversationHistory = [];
+                this.apiUrl = window.serverData.apiUrl;
+                this.currentModel = 'auto';
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.checkTheme();
+                console.log('🚀 Modern Personal Factory initialized!');
+            }
+
+            setupEventListeners() {
+                document.querySelectorAll('.mode-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.switchMode(btn.dataset.mode);
+                    });
+                });
+            }
+
+            switchMode(mode) {
+                this.currentMode = mode;
+                document.querySelectorAll('.mode-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.mode === mode);
+                });
+                
+                const placeholders = {
+                    'chat': 'Ask anything...',
+                    'create': 'What would you like to create?',
+                    'research': 'What would you like to research?'
+                };
+                
+                document.getElementById('main-input').placeholder = placeholders[mode] || 'Type your message...';
+            }
+
+            async sendMessage() {
+                const input = document.getElementById('main-input');
+                const message = input.value.trim();
+                
+                if (!message) return;
+                
+                input.value = '';
+                this.autoResize(input);
+                
+                this.addMessage(message, 'user');
+                this.showTypingIndicator();
+                
+                try {
+                    const response = await fetch(`${this.apiUrl}/api/chat`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            message: message,
+                            model: this.currentModel,
+                            conversation_id: 'modern_' + Date.now()
+                        })
+                    });
+                    
+                    const data = await response.json();
+                    this.hideTypingIndicator();
+                    
+                    if (data.success) {
+                        this.addMessage(data.response, 'assistant');
+                    } else {
+                        this.addMessage('Sorry, there was an error. Please try again.', 'assistant');
+                    }
+                    
+                } catch (error) {
+                    this.hideTypingIndicator();
+                    this.addMessage('Connection error. Please check your internet.', 'assistant');
+                }
+            }
+
+            addMessage(content, role) {
+                const container = document.getElementById('messages-container');
+                
+                // Remove welcome message
+                const welcome = container.querySelector('.welcome-message');
+                if (welcome && role === 'user') {
+                    welcome.remove();
+                }
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${role}`;
+                
+                const avatar = document.createElement('div');
+                avatar.className = `message-avatar ${role}`;
+                avatar.textContent = role === 'user' ? '👤' : '🤖';
+                
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                contentDiv.innerHTML = this.formatContent(content);
+                
+                messageDiv.appendChild(avatar);
+                messageDiv.appendChild(contentDiv);
+                container.appendChild(messageDiv);
+                
+                container.scrollTop = container.scrollHeight;
+            }
+
+            formatContent(text) {
+                return text
+                    .replace(/```(\w+)?\n([\s\S]+?)```/g, (match, lang, code) => {
+                        return `<pre style="background: var(--bg-tertiary); padding: 12px; border-radius: 8px; overflow-x: auto;"><code>${code.trim()}</code></pre>`;
+                    })
+                    .replace(/`([^`]+)`/g, '<code style="background: var(--bg-tertiary); padding: 2px 6px; border-radius: 4px;">$1</code>')
+                    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+                    .replace(/\n/g, '<br>');
+            }
+
+            showTypingIndicator() {
+                const container = document.getElementById('messages-container');
+                const indicator = document.createElement('div');
+                indicator.className = 'message assistant typing-indicator';
+                indicator.id = 'typing-indicator';
+                indicator.innerHTML = `
+                    <div class="message-avatar assistant">🤖</div>
+                    <div class="message-content">
+                        <div style="display: flex; gap: 4px; align-items: center;">
+                            <div style="width: 8px; height: 8px; border-radius: 50%; background: var(--text-secondary); animation: pulse 1.5s infinite;"></div>
+                            <div style="width: 8px; height: 8px; border-radius: 50%; background: var(--text-secondary); animation: pulse 1.5s infinite 0.2s;"></div>
+                            <div style="width: 8px; height: 8px; border-radius: 50%; background: var(--text-secondary); animation: pulse 1.5s infinite 0.4s;"></div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(indicator);
+                container.scrollTop = container.scrollHeight;
+            }
+
+            hideTypingIndicator() {
+                const indicator = document.getElementById('typing-indicator');
+                if (indicator) indicator.remove();
+            }
+
+            autoResize(element) {
+                element.style.height = 'auto';
+                element.style.height = element.scrollHeight + 'px';
+            }
+
+            toggleTheme() {
+                const body = document.body;
+                const currentTheme = body.getAttribute('data-theme');
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                body.setAttribute('data-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+                
+                const icon = document.getElementById('theme-icon');
+                icon.className = newTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            }
+
+            checkTheme() {
+                const savedTheme = localStorage.getItem('theme') || 'dark';
+                document.body.setAttribute('data-theme', savedTheme);
+                const icon = document.getElementById('theme-icon');
+                icon.className = savedTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            }
+
+            switchModel(modelName) {
+                this.currentModel = modelName;
+                console.log(`Switched to ${modelName} (FREE)`);
+            }
+
+            fillExample(text) {
+                document.getElementById('main-input').value = text;
+                this.sendMessage();
+            }
+        }
+
+        // Global functions
+        let app;
+
+        function sendMessage() { app.sendMessage(); }
+        function switchMode(mode) { app.switchMode(mode); }
+        function toggleTheme() { app.toggleTheme(); }
+        function fillExample(text) { app.fillExample(text); }
+        function autoResize(element) { app.autoResize(element); }
+        function toggleVoice() { console.log('Voice feature coming soon!'); }
+
+        // AI Generation Functions
+        async function generateAIContent(type) {
+            const prompt = document.getElementById('main-input').value || 
+                          prompt(`Enter ${type} description:`);
+            
+            if (!prompt) return;
+            
+            showGenerationModal(type, prompt);
+            
+            try {
+                const response = await fetch(`${app.apiUrl}/api/generate_${type}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        prompt: prompt,
+                        style: getSelectedStyle(type),
+                        duration: type === 'music' ? 15 : 30
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showGenerationResult(type, result.file_path, prompt);
+                } else {
+                    showError(`${type} generation failed: ${result.error}`);
+                }
+                
+            } catch (error) {
+                hideGenerationModal();
+                showError(`${type} generation error: ${error.message}`);
+            }
+        }
+
+        function showGenerationModal(type, prompt) {
+            const modal = document.createElement('div');
+            modal.className = 'generation-modal';
+            modal.id = 'generation-modal';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <h3>🎨 Generating ${type.toUpperCase()} (FREE)</h3>
+                    <p><strong>Prompt:</strong> "${prompt}"</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill"></div>
+                    </div>
+                    <p class="status">Initializing AI model...</p>
+                    <button onclick="hideGenerationModal()" style="margin-top: 15px; padding: 8px 16px; background: var(--bg-tertiary); border: none; border-radius: 6px; cursor: pointer;">Cancel</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function hideGenerationModal() {
+            const modal = document.getElementById('generation-modal');
+            if (modal) modal.remove();
+        }
+
+        function showGenerationResult(type, filePath, prompt) {
+            hideGenerationModal();
+            
+            const resultModal = document.createElement('div');
+            resultModal.className = 'result-modal';
+            resultModal.id = 'result-modal';
+            
+            let content = '';
+            if (type === 'image') {
+                content = `<img src="/files/${filePath}" alt="Generated image" style="max-width: 100%; border-radius: 8px; margin: 15px 0;">`;
+            } else if (type === 'music') {
+                content = `<audio controls style="width: 100%; margin: 15px 0;"><source src="/files/${filePath}" type="audio/wav"></audio>`;
+            } else if (type === 'video') {
+                content = `<video controls style="max-width: 100%; margin: 15px 0;"><source src="/files/${filePath}" type="video/mp4"></video>`;
+            } else if (type === 'voice') {
+                content = `<audio controls style="width: 100%; margin: 15px 0;"><source src="/files/${filePath}" type="audio/wav"></audio>`;
+            }
+            
+            resultModal.innerHTML = `
+                <div class="modal-content">
+                    <h3>✅ ${type.toUpperCase()} Generated (FREE)</h3>
+                    <p><strong>Prompt:</strong> "${prompt}"</p>
+                    ${content}
+                    <div class="modal-actions">
+                        <button onclick="downloadFile('${filePath}')">📥 Download</button>
+                        <button onclick="shareGeneration('${type}', '${filePath}')">🔗 Share</button>
+                        <button onclick="closeResultModal()">Close</button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(resultModal);
+        }
+
+        function closeResultModal() {
+            const modal = document.getElementById('result-modal');
+            if (modal) modal.remove();
+        }
+
+        function downloadFile(filePath) {
+            const link = document.createElement('a');
+            link.href = `/files/${filePath}`;
+            link.download = filePath.split('/').pop();
+            link.click();
+        }
+
+        function shareGeneration(type, filePath) {
+            if (navigator.share) {
+                navigator.share({
+                    title: `AI Generated ${type}`,
+                    text: `Check out this AI-generated ${type} created with Personal Factory (FREE)!`,
+                    url: `/files/${filePath}`
+                });
+            } else {
+                // Fallback: copy link to clipboard
+                const url = `${window.location.origin}/files/${filePath}`;
+                navigator.clipboard.writeText(url).then(() => {
+                    showToast('Link copied to clipboard!', 'success');
+                });
+            }
+        }
+
+        function getSelectedStyle(type) {
+            // Default styles for different types
+            const defaults = {
+                'image': 'photorealistic',
+                'music': 'ambient',
+                'video': 'cinematic',
+                'voice': 'natural'
+            };
+            return defaults[type] || 'default';
+        }
+
+        function showError(message) {
+            const errorModal = document.createElement('div');
+            errorModal.className = 'result-modal';
+            errorModal.innerHTML = `
+                <div class="modal-content">
+                    <h3>❌ Error</h3>
+                    <p>${message}</p>
+                    <button onclick="this.parentElement.parentElement.remove()" style="margin-top: 15px; padding: 10px 20px; background: var(--accent); color: white; border: none; border-radius: 6px; cursor: pointer;">OK</button>
+                </div>
+            `;
+            document.body.appendChild(errorModal);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (errorModal.parentElement) {
+                    errorModal.remove();
+                }
+            }, 5000);
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: ${type === 'success' ? 'var(--success)' : type === 'error' ? 'var(--error)' : 'var(--accent)'};
+                color: white;
+                padding: 12px 20px;
+                border-radius: 8px;
+                z-index: 1001;
+                animation: slideIn 0.3s ease;
+            `;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            app = new ModernPersonalFactory();
+        });
+
+        // Add pulse animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes pulse {
+                0%, 100% { opacity: 0.4; transform: scale(1); }
+                50% { opacity: 1; transform: scale(1.2); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+AUDIO PLACEHOLDER - TTS Unavailable
+
+Script Content:
+# what can you do
+
+## Summary
+Based on the available sources, here's what I found about what can you do. The information suggests multiple approaches and considerations.
+
+## Key Steps
+- Review the relevant information from available sources
+- Consider the context and applicability to your situation
+- Implement recommended approaches gradually
+- Monitor results and adjust as needed
+
+## Sources
+- Test Document • Main Content
+- Week 1 • Main Content
+- Alameda • Main Content
+
+Note: Text-to-speech conversion was not available. 
+To enable audio generation, install:
+1. Piper TTS (https://github.com/rhasspy/piper), or
+2. pyttsx3: pip install pyttsx3
+
+This text file contains the intended audio content.
